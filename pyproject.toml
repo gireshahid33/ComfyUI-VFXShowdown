@@ -1,0 +1,16 @@
+[project]
+name = "vfxshowdown"
+version = "1.0.0"
+description = "VFX nodes for ComfyUI: 2K/4K texture maps on a 16 GB GPU with 16/32-bit EXR and PNG output, HDR EXR load/convert/save, mask crop and uncrop for inpainting, and a QuickTime MOV loader."
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = ["av>=14", "numpy", "psutil", "OpenImageIO", "scipy"]
+classifiers = ["Operating System :: OS Independent"]
+
+[project.urls]
+Repository = "https://github.com/gireshahid33/ComfyUI-VFXShowdown"
+
+[tool.comfy]
+PublisherId = "vfxshowdown"
+DisplayName = "VFXShowdown"
+requires-comfyui = ">=0.50.0"

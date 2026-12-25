@@ -1,0 +1,5 @@
+av>=14
+numpy
+psutil
+OpenImageIO
+scipy
