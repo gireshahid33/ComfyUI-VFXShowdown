@@ -18,7 +18,12 @@ async function openFolder(node) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ folder: node.properties?.last_folder ?? plannedFolder(node) }),
     });
-    if (!res.ok) error = await res.text();
+    if (!res.ok) {
+      error = await res.text();
+    } else {
+      const { opened, path } = await res.json();
+      if (!opened) app.extensionManager.toast.add({ severity: "info", summary: "Texture folder", detail: path });
+    }
   } catch (e) {
     error = String(e);
   }
@@ -35,7 +40,7 @@ app.registerExtension({
       const r = onNodeCreated?.apply(this, arguments);
       const button = this.addWidget("button", "📂 Open texture folder", null, () => openFolder(this));
       button.serialize = false;
-      button.tooltip = "Opens the folder of the last run in your file manager.";
+      button.tooltip = "Opens the folder of the last run. On macOS and Linux it shows the folder's path.";
       return r;
     };
 

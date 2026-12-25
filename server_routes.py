@@ -3,7 +3,6 @@
 import asyncio
 import ipaddress
 import os
-import subprocess
 import sys
 
 from aiohttp import web
@@ -81,8 +80,7 @@ async def vfxshowdown_open_folder(request):
         inside = False
     if not inside:
         raise web.HTTPForbidden(text="The folder is outside ComfyUI's output folder.")
-    if sys.platform == "win32":
+    opened = sys.platform == "win32"
+    if opened:
         await asyncio.get_running_loop().run_in_executor(None, open_folder, path)
-    else:
-        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", path])
-    return web.json_response({"folder": os.path.relpath(path, root).replace("\\", "/")})
+    return web.json_response({"opened": opened, "path": path})
