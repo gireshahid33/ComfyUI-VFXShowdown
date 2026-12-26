@@ -1,8 +1,8 @@
 {
  "id": "c127ce10-c2a6-4c09-b1fe-ff03f71b9403",
  "revision": 0,
- "last_node_id": 127,
- "last_link_id": 240,
+ "last_node_id": 129,
+ "last_link_id": 252,
  "nodes": [
   {
    "id": 49,
@@ -160,7 +160,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_VAELoaderFP32",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -892,8 +892,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      220,
-      221
+      243
      ]
     }
    ],
@@ -1140,7 +1139,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_VAELoaderFP32",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -1486,8 +1485,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      230,
-      231
+      249
      ]
     }
    ],
@@ -1655,7 +1653,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_VAELoaderFP32",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -1874,8 +1872,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      225,
-      226
+      246
      ]
     }
    ],
@@ -1892,11 +1889,11 @@
    "id": 99,
    "type": "LoadImage",
    "pos": [
-    1751.4960231523416,
-    -119.88433512234336
+    1542,
+    -119
    ],
    "size": [
-    527,
+    520,
     637
    ],
    "flags": {},
@@ -1974,7 +1971,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_TextureEncode",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -2143,7 +2140,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_TextureEncode",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -2312,7 +2309,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_TextureEncode",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -2437,10 +2434,10 @@
    "inputs": [],
    "outputs": [],
    "widgets_values": [
-    "# Comfy Tatami: Image to PBR Material (1K / 2K / 4K, 16/32-bit)\n\n**Texture image → five PBR maps.** Comfy Tatami turns one texture image into basecolor, normal, height, roughness and ambient occlusion maps. Each map has its own LoRA for Qwen-Image-Edit-2509, fine-tuned from Marigold V2, and runs locally.\n\n## How to use it\n\n1. **Load Image**: a flat, top-down, evenly lit texture. Square works best.\n2. **SIZE (1K / 2K / 4K)**: pick the output size. Set **detail** to *high* for the sharpest 2K maps: the model softens fine grain, so *high* runs at double size and reduces the result. Turn **tileable** off for a photo that does not repeat.\n3. **OUTPUT NAME + VERSION**: files go to `output/<out_folder>/<out_name>_v<Versions>/`. **Versions** counts up after each run; set it to *fixed* to stay on one version. Nothing is overwritten: a second run into the same version gets `_r2`.\n4. **SAVE TEXTURES**: pick EXR, PNG or both. **Open texture folder** opens the folder of the last run.\n\n## How 2K and 4K fit in 16 GB\n\n**Texture Tiles** cuts the texture into 1024 px pieces, the size the model was trained on, and runs them one at a time. **Texture Merge** joins them and keeps the overall tone and height the same everywhere. A bigger size takes longer but does not need more VRAM. If you run out of memory, lower **tiles_at_once** (Texture Encode) to 2 or 1.\n\nMeasured on an RTX 5070 Ti 16 GB, all five maps: 2K about 3 min, 4K or 2K *high* about 6 min.\n\nIf the source is smaller than the chosen size, the **upscale model** enlarges it first. That detail is made up by the upscaler, so for the best 4K maps load a real 4K texture.\n\n## Outputs\n\n| Map | EXR | PNG 16-bit |\n|---|---|---|\n| Basecolor | 16-bit half, scene-linear Rec.709 | sRGB |\n| Normal | 16-bit half, raw | raw |\n| Height | **32-bit float**, raw, 1 channel | raw, 1 channel |\n| Roughness | 16-bit half, raw, 1 channel | raw, 1 channel |\n| Ambient occlusion | 16-bit half, raw, 1 channel | raw, 1 channel |\n\nLoad everything except basecolor as **raw / data** in Nuke, Houdini or Blender. Height runs from 0 (low) to 1 (high), so set the displacement scale in your renderer.\n\nThe VAEs run in float32 (**VAE Loader float32**). The normal loader uses bfloat16 on most cards, which holds only about 8 bits of detail.\n\n## Custom nodes\n\nOnly **ComfyUI-VFXShowdown** is needed. Install it one way, not both: search for **VFXShowdown** in ComfyUI Manager, or copy the folder into `ComfyUI/custom_nodes` and install its `requirements.txt`. Then restart ComfyUI.\n\n## Model Links\n\n- [Hugging Face:Comfy-Org/Comfy-Tatami](https://huggingface.co/Comfy-Org/Comfy-Tatami)\n- [ModelScope:Comfy-Org/Comfy-Tatami](https://modelscope.cn/models/Comfy-Org/Comfy-Tatami)\n\n**diffusion_models**\n\n- [qwen_image_edit_2509_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/diffusion_models/qwen_image_edit_2509_int8_convrot.safetensors) (19.09 GB)\n\n**loras**\n\n- [comfy_tatami_ao.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_ao.safetensors) (1.59 GB)\n- [comfy_tatami_basecolor.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_basecolor.safetensors) (1.59 GB)\n- [comfy_tatami_height.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_height.safetensors) (1.59 GB)\n- [comfy_tatami_normal.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_normal.safetensors) (1.59 GB)\n- [comfy_tatami_roughness.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_roughness.safetensors) (1.59 GB)\n\n**embeddings**\n\n- [marigold_v2_albedo_conditioning.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/embeddings/marigold_v2_albedo_conditioning.safetensors) (2.5 MB)\n- [marigold_v2_depth_conditioning.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/embeddings/marigold_v2_depth_conditioning.safetensors) (2.3 MB)\n- [marigold_v2_normals_conditioning.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/embeddings/marigold_v2_normals_conditioning.safetensors) (2.4 MB)\n\n**vae**\n\n- [marigold_v2_albedo_vae.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/vae/marigold_v2_albedo_vae.safetensors) (242 MB)\n- [marigold_v2_depth_log_stage2_vae.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/vae/marigold_v2_depth_log_stage2_vae.safetensors) (242 MB)\n- [marigold_v2_normals_vae.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/vae/marigold_v2_normals_vae.safetensors) (242 MB)\n\n**upscale_models**\n\n- [4x_foolhardy_Remacri.pth](https://huggingface.co/FacehugmanIII/4x_foolhardy_Remacri/resolve/main/4x_foolhardy_Remacri.pth) (67 MB). No upscale model? Delete the **Upscale model** node, or ComfyUI will refuse to run.\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── qwen_image_edit_2509_int8_convrot.safetensors\n│   ├── 📂 loras/\n│   │   ├── comfy_tatami_ao.safetensors\n│   │   ├── comfy_tatami_basecolor.safetensors\n│   │   ├── comfy_tatami_height.safetensors\n│   │   ├── comfy_tatami_normal.safetensors\n│   │   └── comfy_tatami_roughness.safetensors\n│   ├── 📂 embeddings/\n│   │   ├── marigold_v2_albedo_conditioning.safetensors\n│   │   ├── marigold_v2_depth_conditioning.safetensors\n│   │   └── marigold_v2_normals_conditioning.safetensors\n│   └── 📂 vae/\n│       ├── marigold_v2_albedo_vae.safetensors\n│       ├── marigold_v2_depth_log_stage2_vae.safetensors\n│       └── marigold_v2_normals_vae.safetensors\n```\n\n## Report Issue\n\nNote: if this workflow does not run, first make sure ComfyUI is up to date and its models are prepared ([update guide](https://docs.comfy.org/installation/update_comfyui)).\n\n1. **Desktop**: on the build's Overview tab click **Update**; if a node or feature is still missing, switch the update channel there to **Latest on GitHub** and update again (Stable is the default).\n2. **Portable**: run `update/update_comfyui.bat`.\n3. **Manual install**: `git checkout master && git pull` in the ComfyUI folder.\n4. **Comfy Cloud**: follows stable releases only, so this template may not be available there yet.\n\n- Cannot run / runtime errors: [ComfyUI/issues](https://github.com/comfyanonymous/ComfyUI/issues)\n- UI / frontend issues: [ComfyUI_frontend/issues](https://github.com/Comfy-Org/ComfyUI_frontend/issues)\n- Workflow issues: [workflow_templates/issues](https://github.com/Comfy-Org/workflow_templates/issues)\n"
+    "# Comfy Tatami: Image to PBR Material (1K / 2K / 4K, 16/32-bit)\n\n**Texture image → five PBR maps.** Comfy Tatami turns one texture image into basecolor, normal, height, roughness and ambient occlusion maps. Each map has its own LoRA for Qwen-Image-Edit-2509, fine-tuned from Marigold V2, and runs locally.\n\n## How to use it\n\n1. **Load Image**: a flat, top-down, evenly lit texture. Square works best.\n2. **SIZE (1K / 2K / 4K)**: pick the output size. Set **detail** to *high* for the sharpest 2K maps: it runs at double size and reduces the result. **tileable** makes the maps repeat. If your photo does not repeat by itself, set **seam_blend** to 10-20 (percent): it blends opposite edges into each other. Keep it at 0 for a texture that already repeats, and turn **tileable** off if you don't need a repeating texture. **rotation** hides the repeat on a large surface: it fills the map with **rotation_copies** x **rotation_copies** copies of the texture, each turned by a random angle up to that many degrees and blended. Use 180 for ground, gravel or concrete, about 5 for layers, wood or fabric, 0 for off. Each copy gets fewer pixels, so go one size up. **TILE PREVIEW** shows the result before the models run.\n3. **OUTPUT NAME + VERSION**: files go to `output/<out_folder>/<out_name>_v<Versions>/`. **Versions** counts up after each run; set it to *fixed* to stay on one version. Nothing is overwritten: a second run into the same version gets `_r2`.\n4. **FINE DETAIL FROM SOURCE**: puts back the fine grain the model smooths away. **color_detail** is for basecolor, **relief_detail** for height and normal; 0 turns it off. Lower **color_detail** if grain looks like baked-in shadow. The bumps are estimated from light and dark.\n5. **SAVE TEXTURES**: pick EXR, PNG or both. **Open texture folder** opens the folder of the last run.\n\n## How 2K and 4K fit in 16 GB\n\n**Texture Tiles** cuts the texture into 1024 px pieces, the size the model was trained on, and runs them one at a time. **Texture Merge** joins them and keeps the overall tone and height the same everywhere. A bigger size takes longer but does not need more VRAM. If you run out of memory, lower **tiles_at_once** (Texture Encode) to 2 or 1.\n\nMeasured on an RTX 5070 Ti 16 GB, all five maps: 2K about 3 min, 4K or 2K *high* about 6 min.\n\nIf the source is smaller than the chosen size, the **upscale model** enlarges it first. That detail is made up by the upscaler, so for the best 4K maps load a real 4K texture.\n\n## Outputs\n\n| Map | EXR | PNG 16-bit |\n|---|---|---|\n| Basecolor | 16-bit half, scene-linear Rec.709 | sRGB |\n| Normal | 16-bit half, raw | raw |\n| Height | **32-bit float**, raw, 1 channel | raw, 1 channel |\n| Roughness | 16-bit half, raw, 1 channel | raw, 1 channel |\n| Ambient occlusion | 16-bit half, raw, 1 channel | raw, 1 channel |\n\nLoad everything except basecolor as **raw / data** in Nuke, Houdini or Blender. Height runs from 0 (low) to 1 (high), so set the displacement scale in your renderer.\n\nThe VAEs run in float32 (**VAE Loader float32**). The normal loader uses bfloat16 on most cards, which holds only about 8 bits of detail.\n\n## Custom nodes\n\nOnly **ComfyUI-VFXShowdown** (1.0.2 or newer) is needed. Install it one way, not both: search for **VFXShowdown** in ComfyUI Manager, or copy the folder into `ComfyUI/custom_nodes` and install its `requirements.txt`. Then restart ComfyUI.\n\n## Model Links\n\n- [Hugging Face:Comfy-Org/Comfy-Tatami](https://huggingface.co/Comfy-Org/Comfy-Tatami)\n- [ModelScope:Comfy-Org/Comfy-Tatami](https://modelscope.cn/models/Comfy-Org/Comfy-Tatami)\n\n**diffusion_models**\n\n- [qwen_image_edit_2509_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/diffusion_models/qwen_image_edit_2509_int8_convrot.safetensors) (19.09 GB)\n\n**loras**\n\n- [comfy_tatami_ao.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_ao.safetensors) (1.59 GB)\n- [comfy_tatami_basecolor.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_basecolor.safetensors) (1.59 GB)\n- [comfy_tatami_height.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_height.safetensors) (1.59 GB)\n- [comfy_tatami_normal.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_normal.safetensors) (1.59 GB)\n- [comfy_tatami_roughness.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_roughness.safetensors) (1.59 GB)\n\n**embeddings**\n\n- [marigold_v2_albedo_conditioning.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/embeddings/marigold_v2_albedo_conditioning.safetensors) (2.5 MB)\n- [marigold_v2_depth_conditioning.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/embeddings/marigold_v2_depth_conditioning.safetensors) (2.3 MB)\n- [marigold_v2_normals_conditioning.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/embeddings/marigold_v2_normals_conditioning.safetensors) (2.4 MB)\n\n**vae**\n\n- [marigold_v2_albedo_vae.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/vae/marigold_v2_albedo_vae.safetensors) (242 MB)\n- [marigold_v2_depth_log_stage2_vae.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/vae/marigold_v2_depth_log_stage2_vae.safetensors) (242 MB)\n- [marigold_v2_normals_vae.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/vae/marigold_v2_normals_vae.safetensors) (242 MB)\n\n**upscale_models**\n\n- [4x_foolhardy_Remacri.pth](https://huggingface.co/FacehugmanIII/4x_foolhardy_Remacri/resolve/main/4x_foolhardy_Remacri.pth) (67 MB). No upscale model? Delete the **Upscale model** node, or ComfyUI will refuse to run.\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── qwen_image_edit_2509_int8_convrot.safetensors\n│   ├── 📂 loras/\n│   │   ├── comfy_tatami_ao.safetensors\n│   │   ├── comfy_tatami_basecolor.safetensors\n│   │   ├── comfy_tatami_height.safetensors\n│   │   ├── comfy_tatami_normal.safetensors\n│   │   └── comfy_tatami_roughness.safetensors\n│   ├── 📂 embeddings/\n│   │   ├── marigold_v2_albedo_conditioning.safetensors\n│   │   ├── marigold_v2_depth_conditioning.safetensors\n│   │   └── marigold_v2_normals_conditioning.safetensors\n│   └── 📂 vae/\n│       ├── marigold_v2_albedo_vae.safetensors\n│       ├── marigold_v2_depth_log_stage2_vae.safetensors\n│       └── marigold_v2_normals_vae.safetensors\n```\n\n## Report Issue\n\nNote: if this workflow does not run, first make sure ComfyUI is up to date and its models are prepared ([update guide](https://docs.comfy.org/installation/update_comfyui)).\n\n1. **Desktop**: on the build's Overview tab click **Update**; if a node or feature is still missing, switch the update channel there to **Latest on GitHub** and update again (Stable is the default).\n2. **Portable**: run `update/update_comfyui.bat`.\n3. **Manual install**: `git checkout master && git pull` in the ComfyUI folder.\n4. **Comfy Cloud**: follows stable releases only, so this template may not be available there yet.\n\n- Cannot run / runtime errors: [ComfyUI/issues](https://github.com/comfyanonymous/ComfyUI/issues)\n- UI / frontend issues: [ComfyUI_frontend/issues](https://github.com/Comfy-Org/ComfyUI_frontend/issues)\n- Workflow issues: [workflow_templates/issues](https://github.com/Comfy-Org/workflow_templates/issues)\n"
    ],
    "widgets_values_named": {
-    "text": "# Comfy Tatami: Image to PBR Material (1K / 2K / 4K, 16/32-bit)\n\n**Texture image → five PBR maps.** Comfy Tatami turns one texture image into basecolor, normal, height, roughness and ambient occlusion maps. Each map has its own LoRA for Qwen-Image-Edit-2509, fine-tuned from Marigold V2, and runs locally.\n\n## How to use it\n\n1. **Load Image**: a flat, top-down, evenly lit texture. Square works best.\n2. **SIZE (1K / 2K / 4K)**: pick the output size. Set **detail** to *high* for the sharpest 2K maps: the model softens fine grain, so *high* runs at double size and reduces the result. Turn **tileable** off for a photo that does not repeat.\n3. **OUTPUT NAME + VERSION**: files go to `output/<out_folder>/<out_name>_v<Versions>/`. **Versions** counts up after each run; set it to *fixed* to stay on one version. Nothing is overwritten: a second run into the same version gets `_r2`.\n4. **SAVE TEXTURES**: pick EXR, PNG or both. **Open texture folder** opens the folder of the last run.\n\n## How 2K and 4K fit in 16 GB\n\n**Texture Tiles** cuts the texture into 1024 px pieces, the size the model was trained on, and runs them one at a time. **Texture Merge** joins them and keeps the overall tone and height the same everywhere. A bigger size takes longer but does not need more VRAM. If you run out of memory, lower **tiles_at_once** (Texture Encode) to 2 or 1.\n\nMeasured on an RTX 5070 Ti 16 GB, all five maps: 2K about 3 min, 4K or 2K *high* about 6 min.\n\nIf the source is smaller than the chosen size, the **upscale model** enlarges it first. That detail is made up by the upscaler, so for the best 4K maps load a real 4K texture.\n\n## Outputs\n\n| Map | EXR | PNG 16-bit |\n|---|---|---|\n| Basecolor | 16-bit half, scene-linear Rec.709 | sRGB |\n| Normal | 16-bit half, raw | raw |\n| Height | **32-bit float**, raw, 1 channel | raw, 1 channel |\n| Roughness | 16-bit half, raw, 1 channel | raw, 1 channel |\n| Ambient occlusion | 16-bit half, raw, 1 channel | raw, 1 channel |\n\nLoad everything except basecolor as **raw / data** in Nuke, Houdini or Blender. Height runs from 0 (low) to 1 (high), so set the displacement scale in your renderer.\n\nThe VAEs run in float32 (**VAE Loader float32**). The normal loader uses bfloat16 on most cards, which holds only about 8 bits of detail.\n\n## Custom nodes\n\nOnly **ComfyUI-VFXShowdown** is needed. Install it one way, not both: search for **VFXShowdown** in ComfyUI Manager, or copy the folder into `ComfyUI/custom_nodes` and install its `requirements.txt`. Then restart ComfyUI.\n\n## Model Links\n\n- [Hugging Face:Comfy-Org/Comfy-Tatami](https://huggingface.co/Comfy-Org/Comfy-Tatami)\n- [ModelScope:Comfy-Org/Comfy-Tatami](https://modelscope.cn/models/Comfy-Org/Comfy-Tatami)\n\n**diffusion_models**\n\n- [qwen_image_edit_2509_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/diffusion_models/qwen_image_edit_2509_int8_convrot.safetensors) (19.09 GB)\n\n**loras**\n\n- [comfy_tatami_ao.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_ao.safetensors) (1.59 GB)\n- [comfy_tatami_basecolor.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_basecolor.safetensors) (1.59 GB)\n- [comfy_tatami_height.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_height.safetensors) (1.59 GB)\n- [comfy_tatami_normal.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_normal.safetensors) (1.59 GB)\n- [comfy_tatami_roughness.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_roughness.safetensors) (1.59 GB)\n\n**embeddings**\n\n- [marigold_v2_albedo_conditioning.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/embeddings/marigold_v2_albedo_conditioning.safetensors) (2.5 MB)\n- [marigold_v2_depth_conditioning.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/embeddings/marigold_v2_depth_conditioning.safetensors) (2.3 MB)\n- [marigold_v2_normals_conditioning.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/embeddings/marigold_v2_normals_conditioning.safetensors) (2.4 MB)\n\n**vae**\n\n- [marigold_v2_albedo_vae.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/vae/marigold_v2_albedo_vae.safetensors) (242 MB)\n- [marigold_v2_depth_log_stage2_vae.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/vae/marigold_v2_depth_log_stage2_vae.safetensors) (242 MB)\n- [marigold_v2_normals_vae.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/vae/marigold_v2_normals_vae.safetensors) (242 MB)\n\n**upscale_models**\n\n- [4x_foolhardy_Remacri.pth](https://huggingface.co/FacehugmanIII/4x_foolhardy_Remacri/resolve/main/4x_foolhardy_Remacri.pth) (67 MB). No upscale model? Delete the **Upscale model** node, or ComfyUI will refuse to run.\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── qwen_image_edit_2509_int8_convrot.safetensors\n│   ├── 📂 loras/\n│   │   ├── comfy_tatami_ao.safetensors\n│   │   ├── comfy_tatami_basecolor.safetensors\n│   │   ├── comfy_tatami_height.safetensors\n│   │   ├── comfy_tatami_normal.safetensors\n│   │   └── comfy_tatami_roughness.safetensors\n│   ├── 📂 embeddings/\n│   │   ├── marigold_v2_albedo_conditioning.safetensors\n│   │   ├── marigold_v2_depth_conditioning.safetensors\n│   │   └── marigold_v2_normals_conditioning.safetensors\n│   └── 📂 vae/\n│       ├── marigold_v2_albedo_vae.safetensors\n│       ├── marigold_v2_depth_log_stage2_vae.safetensors\n│       └── marigold_v2_normals_vae.safetensors\n```\n\n## Report Issue\n\nNote: if this workflow does not run, first make sure ComfyUI is up to date and its models are prepared ([update guide](https://docs.comfy.org/installation/update_comfyui)).\n\n1. **Desktop**: on the build's Overview tab click **Update**; if a node or feature is still missing, switch the update channel there to **Latest on GitHub** and update again (Stable is the default).\n2. **Portable**: run `update/update_comfyui.bat`.\n3. **Manual install**: `git checkout master && git pull` in the ComfyUI folder.\n4. **Comfy Cloud**: follows stable releases only, so this template may not be available there yet.\n\n- Cannot run / runtime errors: [ComfyUI/issues](https://github.com/comfyanonymous/ComfyUI/issues)\n- UI / frontend issues: [ComfyUI_frontend/issues](https://github.com/Comfy-Org/ComfyUI_frontend/issues)\n- Workflow issues: [workflow_templates/issues](https://github.com/Comfy-Org/workflow_templates/issues)\n"
+    "text": "# Comfy Tatami: Image to PBR Material (1K / 2K / 4K, 16/32-bit)\n\n**Texture image → five PBR maps.** Comfy Tatami turns one texture image into basecolor, normal, height, roughness and ambient occlusion maps. Each map has its own LoRA for Qwen-Image-Edit-2509, fine-tuned from Marigold V2, and runs locally.\n\n## How to use it\n\n1. **Load Image**: a flat, top-down, evenly lit texture. Square works best.\n2. **SIZE (1K / 2K / 4K)**: pick the output size. Set **detail** to *high* for the sharpest 2K maps: it runs at double size and reduces the result. **tileable** makes the maps repeat. If your photo does not repeat by itself, set **seam_blend** to 10-20 (percent): it blends opposite edges into each other. Keep it at 0 for a texture that already repeats, and turn **tileable** off if you don't need a repeating texture. **rotation** hides the repeat on a large surface: it fills the map with **rotation_copies** x **rotation_copies** copies of the texture, each turned by a random angle up to that many degrees and blended. Use 180 for ground, gravel or concrete, about 5 for layers, wood or fabric, 0 for off. Each copy gets fewer pixels, so go one size up. **TILE PREVIEW** shows the result before the models run.\n3. **OUTPUT NAME + VERSION**: files go to `output/<out_folder>/<out_name>_v<Versions>/`. **Versions** counts up after each run; set it to *fixed* to stay on one version. Nothing is overwritten: a second run into the same version gets `_r2`.\n4. **FINE DETAIL FROM SOURCE**: puts back the fine grain the model smooths away. **color_detail** is for basecolor, **relief_detail** for height and normal; 0 turns it off. Lower **color_detail** if grain looks like baked-in shadow. The bumps are estimated from light and dark.\n5. **SAVE TEXTURES**: pick EXR, PNG or both. **Open texture folder** opens the folder of the last run.\n\n## How 2K and 4K fit in 16 GB\n\n**Texture Tiles** cuts the texture into 1024 px pieces, the size the model was trained on, and runs them one at a time. **Texture Merge** joins them and keeps the overall tone and height the same everywhere. A bigger size takes longer but does not need more VRAM. If you run out of memory, lower **tiles_at_once** (Texture Encode) to 2 or 1.\n\nMeasured on an RTX 5070 Ti 16 GB, all five maps: 2K about 3 min, 4K or 2K *high* about 6 min.\n\nIf the source is smaller than the chosen size, the **upscale model** enlarges it first. That detail is made up by the upscaler, so for the best 4K maps load a real 4K texture.\n\n## Outputs\n\n| Map | EXR | PNG 16-bit |\n|---|---|---|\n| Basecolor | 16-bit half, scene-linear Rec.709 | sRGB |\n| Normal | 16-bit half, raw | raw |\n| Height | **32-bit float**, raw, 1 channel | raw, 1 channel |\n| Roughness | 16-bit half, raw, 1 channel | raw, 1 channel |\n| Ambient occlusion | 16-bit half, raw, 1 channel | raw, 1 channel |\n\nLoad everything except basecolor as **raw / data** in Nuke, Houdini or Blender. Height runs from 0 (low) to 1 (high), so set the displacement scale in your renderer.\n\nThe VAEs run in float32 (**VAE Loader float32**). The normal loader uses bfloat16 on most cards, which holds only about 8 bits of detail.\n\n## Custom nodes\n\nOnly **ComfyUI-VFXShowdown** (1.0.2 or newer) is needed. Install it one way, not both: search for **VFXShowdown** in ComfyUI Manager, or copy the folder into `ComfyUI/custom_nodes` and install its `requirements.txt`. Then restart ComfyUI.\n\n## Model Links\n\n- [Hugging Face:Comfy-Org/Comfy-Tatami](https://huggingface.co/Comfy-Org/Comfy-Tatami)\n- [ModelScope:Comfy-Org/Comfy-Tatami](https://modelscope.cn/models/Comfy-Org/Comfy-Tatami)\n\n**diffusion_models**\n\n- [qwen_image_edit_2509_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/diffusion_models/qwen_image_edit_2509_int8_convrot.safetensors) (19.09 GB)\n\n**loras**\n\n- [comfy_tatami_ao.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_ao.safetensors) (1.59 GB)\n- [comfy_tatami_basecolor.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_basecolor.safetensors) (1.59 GB)\n- [comfy_tatami_height.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_height.safetensors) (1.59 GB)\n- [comfy_tatami_normal.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_normal.safetensors) (1.59 GB)\n- [comfy_tatami_roughness.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/loras/comfy_tatami_roughness.safetensors) (1.59 GB)\n\n**embeddings**\n\n- [marigold_v2_albedo_conditioning.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/embeddings/marigold_v2_albedo_conditioning.safetensors) (2.5 MB)\n- [marigold_v2_depth_conditioning.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/embeddings/marigold_v2_depth_conditioning.safetensors) (2.3 MB)\n- [marigold_v2_normals_conditioning.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/embeddings/marigold_v2_normals_conditioning.safetensors) (2.4 MB)\n\n**vae**\n\n- [marigold_v2_albedo_vae.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/vae/marigold_v2_albedo_vae.safetensors) (242 MB)\n- [marigold_v2_depth_log_stage2_vae.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/vae/marigold_v2_depth_log_stage2_vae.safetensors) (242 MB)\n- [marigold_v2_normals_vae.safetensors](https://huggingface.co/Comfy-Org/Comfy-Tatami/resolve/main/vae/marigold_v2_normals_vae.safetensors) (242 MB)\n\n**upscale_models**\n\n- [4x_foolhardy_Remacri.pth](https://huggingface.co/FacehugmanIII/4x_foolhardy_Remacri/resolve/main/4x_foolhardy_Remacri.pth) (67 MB). No upscale model? Delete the **Upscale model** node, or ComfyUI will refuse to run.\n\n## Model Storage Location\n\n```\n📂 ComfyUI/\n├── 📂 models/\n│   ├── 📂 diffusion_models/\n│   │   └── qwen_image_edit_2509_int8_convrot.safetensors\n│   ├── 📂 loras/\n│   │   ├── comfy_tatami_ao.safetensors\n│   │   ├── comfy_tatami_basecolor.safetensors\n│   │   ├── comfy_tatami_height.safetensors\n│   │   ├── comfy_tatami_normal.safetensors\n│   │   └── comfy_tatami_roughness.safetensors\n│   ├── 📂 embeddings/\n│   │   ├── marigold_v2_albedo_conditioning.safetensors\n│   │   ├── marigold_v2_depth_conditioning.safetensors\n│   │   └── marigold_v2_normals_conditioning.safetensors\n│   └── 📂 vae/\n│       ├── marigold_v2_albedo_vae.safetensors\n│       ├── marigold_v2_depth_log_stage2_vae.safetensors\n│       └── marigold_v2_normals_vae.safetensors\n```\n\n## Report Issue\n\nNote: if this workflow does not run, first make sure ComfyUI is up to date and its models are prepared ([update guide](https://docs.comfy.org/installation/update_comfyui)).\n\n1. **Desktop**: on the build's Overview tab click **Update**; if a node or feature is still missing, switch the update channel there to **Latest on GitHub** and update again (Stable is the default).\n2. **Portable**: run `update/update_comfyui.bat`.\n3. **Manual install**: `git checkout master && git pull` in the ComfyUI folder.\n4. **Comfy Cloud**: follows stable releases only, so this template may not be available there yet.\n\n- Cannot run / runtime errors: [ComfyUI/issues](https://github.com/comfyanonymous/ComfyUI/issues)\n- UI / frontend issues: [ComfyUI_frontend/issues](https://github.com/Comfy-Org/ComfyUI_frontend/issues)\n- Workflow issues: [workflow_templates/issues](https://github.com/Comfy-Org/workflow_templates/issues)\n"
    },
    "color": "#222",
    "bgcolor": "#000"
@@ -2509,14 +2506,14 @@
    ],
    "size": [
     360,
-    240
+    300
    ],
    "flags": {},
    "order": 40,
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_TextureTiles",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -2582,6 +2579,46 @@
       "name": "overlap"
      },
      "link": null
+    },
+    {
+     "localized_name": "seam_blend",
+     "name": "seam_blend",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "seam_blend"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "rotation",
+     "name": "rotation",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "rotation"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "rotation_copies",
+     "name": "rotation_copies",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "rotation_copies"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "rotation_seed",
+     "name": "rotation_seed",
+     "shape": 7,
+     "type": "INT",
+     "widget": {
+      "name": "rotation_seed"
+     },
+     "link": null
     }
    ],
    "outputs": [
@@ -2604,7 +2641,17 @@
       223,
       228,
       233,
-      237
+      237,
+      242
+     ]
+    },
+    {
+     "localized_name": "source",
+     "name": "source",
+     "type": "IMAGE",
+     "links": [
+      241,
+      252
      ]
     }
    ],
@@ -2613,7 +2660,11 @@
     "normal",
     true,
     1024,
-    192
+    192,
+    0,
+    0,
+    3,
+    0
    ],
    "color": "#232",
    "bgcolor": "#353",
@@ -2622,7 +2673,11 @@
     "detail": "normal",
     "tileable": true,
     "tile_size": 1024,
-    "overlap": 192
+    "overlap": 192,
+    "seam_blend": 0,
+    "rotation": 0,
+    "rotation_copies": 3,
+    "rotation_seed": 0
    },
    "title": "SIZE (1K / 2K / 4K)"
   },
@@ -2642,7 +2697,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_SaveTextures",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -2655,21 +2710,21 @@
      "localized_name": "basecolor",
      "name": "basecolor",
      "type": "IMAGE",
-     "link": 221,
+     "link": 244,
      "shape": 7
     },
     {
      "localized_name": "normal",
      "name": "normal",
      "type": "IMAGE",
-     "link": 226,
+     "link": 247,
      "shape": 7
     },
     {
      "localized_name": "height",
      "name": "height",
      "type": "IMAGE",
-     "link": 231,
+     "link": 250,
      "shape": 7
     },
     {
@@ -2745,7 +2800,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_TextureMerge",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -2835,7 +2890,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 220
+     "link": 245
     }
    ],
    "outputs": [],
@@ -2860,7 +2915,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_TextureMerge",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -2950,7 +3005,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 225
+     "link": 248
     }
    ],
    "outputs": [],
@@ -2975,7 +3030,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_TextureMerge",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -3065,7 +3120,7 @@
      "localized_name": "images",
      "name": "images",
      "type": "IMAGE",
-     "link": 230
+     "link": 251
     }
    ],
    "outputs": [],
@@ -3090,7 +3145,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_TextureMerge",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -3206,7 +3261,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_TextureMerge",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -3322,7 +3377,7 @@
    "mode": 0,
    "properties": {
     "cnr_id": "vfxshowdown",
-    "ver": "1.0.1",
+    "ver": "1.0.2",
     "Node name for S&R": "VFXShowdown_VersionName",
     "ue_properties": {
      "widget_ue_connectable": {},
@@ -3384,6 +3439,170 @@
     "control_after_generate": "increment"
    },
    "title": "OUTPUT NAME + VERSION"
+  },
+  {
+   "id": 128,
+   "type": "VFXShowdown_TextureDetail",
+   "pos": [
+    5790,
+    -130
+   ],
+   "size": [
+    400,
+    240
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "properties": {
+    "cnr_id": "vfxshowdown",
+    "ver": "1.0.2",
+    "Node name for S&R": "VFXShowdown_TextureDetail",
+    "ue_properties": {
+     "widget_ue_connectable": {},
+     "version": "7.8",
+     "input_ue_unconnectable": {}
+    }
+   },
+   "inputs": [
+    {
+     "localized_name": "source",
+     "name": "source",
+     "type": "IMAGE",
+     "link": 241
+    },
+    {
+     "localized_name": "tile_info",
+     "name": "tile_info",
+     "type": "VFXS_TILE_INFO",
+     "link": 242
+    },
+    {
+     "localized_name": "basecolor",
+     "name": "basecolor",
+     "type": "IMAGE",
+     "link": 243
+    },
+    {
+     "localized_name": "normal",
+     "name": "normal",
+     "type": "IMAGE",
+     "link": 246
+    },
+    {
+     "localized_name": "height",
+     "name": "height",
+     "type": "IMAGE",
+     "link": 249
+    },
+    {
+     "localized_name": "color_detail",
+     "name": "color_detail",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "color_detail"
+     }
+    },
+    {
+     "localized_name": "relief_detail",
+     "name": "relief_detail",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "relief_detail"
+     }
+    },
+    {
+     "localized_name": "detail_size",
+     "name": "detail_size",
+     "type": "FLOAT",
+     "link": null,
+     "widget": {
+      "name": "detail_size"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "basecolor",
+     "name": "basecolor",
+     "type": "IMAGE",
+     "links": [
+      244,
+      245
+     ]
+    },
+    {
+     "localized_name": "normal",
+     "name": "normal",
+     "type": "IMAGE",
+     "links": [
+      247,
+      248
+     ]
+    },
+    {
+     "localized_name": "height",
+     "name": "height",
+     "type": "IMAGE",
+     "links": [
+      250,
+      251
+     ]
+    }
+   ],
+   "widgets_values": [
+    0.8,
+    1.0,
+    3.0
+   ],
+   "widgets_values_named": {
+    "color_detail": 0.8,
+    "relief_detail": 1.0,
+    "detail_size": 3.0
+   },
+   "color": "#232",
+   "bgcolor": "#353",
+   "title": "FINE DETAIL FROM SOURCE"
+  },
+  {
+   "id": 129,
+   "type": "PreviewImage",
+   "pos": [
+    2085,
+    -119
+   ],
+   "size": [
+    261,
+    400
+   ],
+   "flags": {},
+   "order": 43,
+   "mode": 0,
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.50.0",
+    "Node name for S&R": "PreviewImage",
+    "ue_properties": {
+     "widget_ue_connectable": {},
+     "version": "7.8",
+     "input_ue_unconnectable": {}
+    }
+   },
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 252
+    }
+   ],
+   "outputs": [],
+   "widgets_values": [],
+   "color": "#1c223c",
+   "bgcolor": "#141419",
+   "title": "TILE PREVIEW"
   }
  ],
  "links": [
@@ -3884,22 +4103,6 @@
    "IMAGE"
   ],
   [
-   220,
-   67,
-   0,
-   118,
-   0,
-   "IMAGE"
-  ],
-  [
-   221,
-   67,
-   0,
-   116,
-   0,
-   "IMAGE"
-  ],
-  [
    222,
    110,
    0,
@@ -3924,22 +4127,6 @@
    "IMAGE"
   ],
   [
-   225,
-   90,
-   0,
-   120,
-   0,
-   "IMAGE"
-  ],
-  [
-   226,
-   90,
-   0,
-   116,
-   1,
-   "IMAGE"
-  ],
-  [
    227,
    106,
    0,
@@ -3961,22 +4148,6 @@
    0,
    81,
    0,
-   "IMAGE"
-  ],
-  [
-   230,
-   81,
-   0,
-   122,
-   0,
-   "IMAGE"
-  ],
-  [
-   231,
-   81,
-   0,
-   116,
-   2,
    "IMAGE"
   ],
   [
@@ -4050,6 +4221,102 @@
    116,
    5,
    "STRING"
+  ],
+  [
+   241,
+   115,
+   2,
+   128,
+   0,
+   "IMAGE"
+  ],
+  [
+   242,
+   115,
+   1,
+   128,
+   1,
+   "VFXS_TILE_INFO"
+  ],
+  [
+   243,
+   67,
+   0,
+   128,
+   2,
+   "IMAGE"
+  ],
+  [
+   244,
+   128,
+   0,
+   116,
+   0,
+   "IMAGE"
+  ],
+  [
+   245,
+   128,
+   0,
+   118,
+   0,
+   "IMAGE"
+  ],
+  [
+   246,
+   90,
+   0,
+   128,
+   3,
+   "IMAGE"
+  ],
+  [
+   247,
+   128,
+   1,
+   116,
+   1,
+   "IMAGE"
+  ],
+  [
+   248,
+   128,
+   1,
+   120,
+   0,
+   "IMAGE"
+  ],
+  [
+   249,
+   81,
+   0,
+   128,
+   4,
+   "IMAGE"
+  ],
+  [
+   250,
+   128,
+   2,
+   116,
+   2,
+   "IMAGE"
+  ],
+  [
+   251,
+   128,
+   2,
+   122,
+   0,
+   "IMAGE"
+  ],
+  [
+   252,
+   115,
+   2,
+   129,
+   0,
+   "IMAGE"
   ]
  ],
  "groups": [
@@ -4132,7 +4399,7 @@
     1542,
     -555,
     804,
-    330
+    370
    ],
    "color": "#3f789e",
    "flags": {}
@@ -4157,6 +4424,18 @@
     -555,
     460,
     330
+   ],
+   "color": "#b06634",
+   "flags": {}
+  },
+  {
+   "id": 10,
+   "title": "Fine Detail",
+   "bounding": [
+    5760,
+    -185,
+    460,
+    310
    ],
    "color": "#b06634",
    "flags": {}
@@ -4291,19 +4570,10 @@
    "218": {
     "hidden": true
    },
-   "221": {
-    "hidden": true
-   },
    "223": {
     "hidden": true
    },
-   "226": {
-    "hidden": true
-   },
    "228": {
-    "hidden": true
-   },
-   "231": {
     "hidden": true
    },
    "233": {
@@ -4319,6 +4589,39 @@
     "hidden": true
    },
    "240": {
+    "hidden": true
+   },
+   "241": {
+    "hidden": true
+   },
+   "242": {
+    "hidden": true
+   },
+   "243": {
+    "hidden": true
+   },
+   "244": {
+    "hidden": true
+   },
+   "245": {
+    "hidden": true
+   },
+   "246": {
+    "hidden": true
+   },
+   "247": {
+    "hidden": true
+   },
+   "248": {
+    "hidden": true
+   },
+   "249": {
+    "hidden": true
+   },
+   "250": {
+    "hidden": true
+   },
+   "251": {
     "hidden": true
    }
   }

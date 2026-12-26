@@ -1,6 +1,6 @@
 [project]
 name = "vfxshowdown"
-version = "1.0.1"
+version = "1.0.2"
 description = "VFX nodes for ComfyUI: 2K/4K texture maps on a 16 GB GPU with 16/32-bit EXR and PNG output, HDR EXR load/convert/save, mask crop and uncrop for inpainting, and a QuickTime MOV loader."
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

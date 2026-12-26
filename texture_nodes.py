@@ -27,25 +27,25 @@ FORMATS = {
 }
 
 
-def _wrap_pad(img, pad):
+def _wrap_pad(img, pad_y, pad_x):
     h, w = img.shape[:2]
-    return img[torch.arange(-pad, h + pad) % h][:, torch.arange(-pad, w + pad) % w]
+    return img[torch.arange(-pad_y, h + pad_y) % h][:, torch.arange(-pad_x, w + pad_x) % w]
 
 
 def _resize(img, h, w, tileable):
     """Antialiased bicubic resize of (H, W, C). A tileable image is resized with its edges wrapped around."""
     if img.shape[:2] == (h, w):
         return img
-    pad = 0
+    pads = [0, 0]
     if tileable:
         # Whole output pixels of padding, so the crop lands exactly on the original edges.
-        g = math.gcd(math.gcd(h, w), math.gcd(img.shape[0], img.shape[1]))
-        step_in, step_out = img.shape[0] // g, h // g
-        if img.shape[0] * w == img.shape[1] * h and step_in <= img.shape[0]:
-            k = math.ceil(16 / min(step_in, step_out))
-            img, pad = _wrap_pad(img, k * step_in), k * step_out
-    out = torch.nn.functional.interpolate(img.movedim(-1, 0)[None], size=(h + 2 * pad, w + 2 * pad), mode="bicubic", antialias=True)[0].movedim(0, -1)
-    return out[pad:pad + h, pad:pad + w]
+        steps = [(n // math.gcd(n, m), m // math.gcd(n, m)) for n, m in zip(img.shape, (h, w))]
+        k = [math.ceil(16 / min(step)) for step in steps]
+        img = _wrap_pad(img, *(i * step[0] for i, step in zip(k, steps)))
+        pads = [i * step[1] for i, step in zip(k, steps)]
+    y, x = pads
+    out = torch.nn.functional.interpolate(img.movedim(-1, 0)[None], size=(h + 2 * y, w + 2 * x), mode="bicubic", antialias=True)[0].movedim(0, -1)
+    return out[y:y + h, x:x + w]
 
 
 def _starts(length, tile, overlap, tileable):
@@ -86,6 +86,114 @@ def _blur(img, sigma, tileable):
     return x[:, pad:h - pad, pad:w - pad].movedim(0, -1)
 
 
+def _slope(height, tileable):
+    """Change of a (H, W, 1) map per pixel, along x and y."""
+    p = torch.nn.functional.pad(height.movedim(-1, 0)[None], (1,) * 4, mode="circular" if tileable else "replicate")[0, 0]
+    return torch.stack([p[1:-1, 2:] - p[1:-1, :-2], p[2:, 1:-1] - p[:-2, 1:-1]], -1) / 2
+
+
+def _gain(a, b):
+    """Least-squares k of b = k * a."""
+    return ((a * b).sum() / (a * a).sum().clamp(min=1e-12)).item()
+
+
+def _best_cut(cost, closed):
+    """Cheapest path through a (length, width) cost map, moving at most one step sideways per row. A closed path ends where it starts."""
+    def walk(cost):
+        steps, total = [], cost[0]
+        for row in cost[1:]:
+            p = np.pad(total, 1, constant_values=np.inf)
+            step = np.argmin([p[:-2], p[1:-1], p[2:]], 0) - 1
+            steps.append(step)
+            total = row + p[np.arange(len(row)) + step + 1]
+        path = [int(np.argmin(total))]
+        for step in reversed(steps):
+            path.append(path[-1] + int(step[path[-1]]))
+        return np.array(path[::-1])
+
+    path = walk(cost)
+    if closed:
+        cost = cost.copy()
+        side = np.arange(cost.shape[1]) != path[len(path) // 2]
+        half = len(path) // 2
+        cost = np.roll(cost, -half, 0)
+        cost[0, side] = cost[-1, side] = np.inf
+        path = np.roll(walk(cost), half)
+    return path
+
+
+def _join_ring(parts, lap, closed):
+    """Joins (H, W, C) parts along the first axis, the last one back to the first. Each part overlaps the next by lap rows, along the
+    path where they differ least. Broad tones fade over the whole overlap and fine detail close to the path, so nothing shows double.
+    closed: the parts already repeat along the second axis, and the joins have to as well."""
+    m = parts[0].shape[1]
+    margin = math.ceil(3 * lap / 7)
+    pos = torch.arange(lap, device=parts[0].device)[:, None]
+    pad = margin if closed else 0
+    wrap = torch.arange(-pad, m + pad, device=parts[0].device) % m
+    out = []
+    for i, part in enumerate(parts):
+        a, b = parts[i - 1][-lap - margin:], part[:lap + margin]
+        cost = _blur(((a[-lap:] - b[:lap]) ** 2).sum(-1, keepdim=True), 1.5, False)[..., 0].T
+        cut = torch.from_numpy(_best_cut(cost.cpu().numpy(), closed)).to(part.device)[wrap]
+        a, b = a[:, wrap], b[:, wrap]
+        (a_broad, a_medium), (b_broad, b_medium) = ([_blur(x, lap / 7, False), _blur(x, lap / 28, False)] for x in (a, b))
+        strip = 0
+        for band_a, band_b, fade in ((a_broad, b_broad, lap), (a_medium - a_broad, b_medium - b_broad, lap / 4), (a - a_medium, b - b_medium, lap / 16)):
+            w = ((cut.clamp(fade / 2, lap - fade / 2) - pos) / fade + 0.5).clamp(0, 1)
+            w = (w * w * (3 - 2 * w))[..., None]
+            strip = strip + band_a[-lap:] * w + band_b[:lap] * (1 - w)
+        out += [strip[:, pad:pad + m], part[lap:len(part) - lap]]
+    return torch.cat(out)
+
+
+def _make_seamless(img, amount):
+    """Makes (H, W, C) repeat by overlapping opposite edges by amount (0-0.5) of the side."""
+    img = img.to(comfy.model_management.get_torch_device())
+    for axis in (1, 0):
+        x = img.transpose(0, axis)
+        n = x.shape[0]
+        lap = n - max(math.ceil(n / 2), round(n * (1 - amount) / 16) * 16)
+        if lap >= 16:
+            # Half of the joined strip goes to each side, which keeps the middle of the picture in the middle.
+            img = _join_ring([x], lap, axis == 0).roll(-(lap // 2), 0).transpose(0, axis)
+    return img.clamp(0, 1).cpu()
+
+
+def _scatter(img, h, w, copies, rotation, seed):
+    """Fills (h, w) with copies x copies of a repeating texture, each turned by up to +-rotation degrees and shifted, and joined so the
+    result repeats too."""
+    rng = np.random.default_rng(seed)
+    count = copies * copies
+
+    def spread():
+        # One random value per copy, evenly spread over 0-1 so that no two copies come out alike.
+        return (rng.permutation(count) + rng.random(count)) / count
+
+    angles, shift_y, shift_x = np.radians((spread() * 2 - 1) * rotation), spread(), spread()
+    dev = comfy.model_management.get_torch_device()
+    sh, sw = img.shape[:2]
+    padded = _wrap_pad(img, 4, 4).to(dev).movedim(-1, 0)[None]
+    lap = min(h, w) // copies // 3
+    ys, xs = ([round(i * n / copies) for i in range(copies + 1)] for n in (h, w))
+    rows = []
+    for r in range(copies):
+        parts = []
+        for c in range(copies):
+            i = r * copies + c
+            ph, pw = ys[r + 1] - ys[r] + lap, xs[c + 1] - xs[c] + lap
+            dy = (torch.arange(ph, device=dev) - ph / 2)[:, None]
+            dx = (torch.arange(pw, device=dev) - pw / 2)[None]
+            cos, sin = math.cos(angles[i]), math.sin(angles[i])
+            y = (dy * cos + dx * sin + shift_y[i] * sh) % sh
+            x = (dx * cos - dy * sin + shift_x[i] * sw) % sw
+            grid = torch.stack([(x + 4.5) / (sw + 8), (y + 4.5) / (sh + 8)], -1) * 2 - 1
+            parts.append(torch.nn.functional.grid_sample(padded, grid[None], mode="bicubic", align_corners=False)[0].movedim(0, -1).transpose(0, 1))
+        # A finished row repeats sideways, so it can slide. That keeps the joins from lining up in a grid.
+        rows.append(_join_ring(parts, lap, False).roll(int(rng.integers(w)), 0).transpose(0, 1))
+    return _join_ring(rows, lap, True).clamp(0, 1).cpu()
+
+
 class TextureTiles:
     @classmethod
     def INPUT_TYPES(cls):
@@ -93,22 +201,27 @@ class TextureTiles:
             "image": ("IMAGE", {"tooltip": "The texture. Only the first image of a batch is used."}),
             "size": (list(SIZES), {"default": "2K (2048)", "tooltip": "Longest side of the maps. The aspect ratio is kept."}),
             "detail": (["normal", "high (process at 2x)"], {"default": "normal", "tooltip": "These models soften fine grain at the size they run at. high runs at twice the size and Texture Merge reduces the maps to size, which is sharper but takes about 3-4x the tiles."}),
-            "tileable": ("BOOLEAN", {"default": True, "tooltip": "On for a texture that repeats: tiles read across the edges, so the maps repeat too. Off for a photo that does not tile."}),
+            "tileable": ("BOOLEAN", {"default": True, "tooltip": "On for a texture that repeats: tiles read across the edges, so the maps repeat too. If the photo does not repeat by itself, raise seam_blend. Off for a photo that does not need to repeat."}),
             "tile_size": ("INT", {"default": 1024, "min": 512, "max": 2048, "step": 64, "tooltip": "Size of the pieces the model sees. Lower uses less VRAM."}),
             "overlap": ("INT", {"default": 192, "min": 64, "max": 512, "step": 32, "tooltip": "Shared border between neighbouring tiles."}),
         }, "optional": {
             "upscale_model": ("UPSCALE_MODEL", {"tooltip": "Used only when the source is smaller than the size being processed. Without it the source is enlarged with bicubic, which adds no detail."}),
+            "seam_blend": ("INT", {"default": 0, "min": 0, "max": 50, "tooltip": "Used when tileable is on. Turns a normal photo into a repeating texture by blending opposite edges over this much of each side, in percent. 0 = off, for a texture that already repeats. 10-20 suits most photos. Higher blends more softly but uses up more of the picture."}),
+            "rotation": ("INT", {"default": 0, "min": 0, "max": 180, "tooltip": "Hides the repeat on a large surface, when tileable is on. The map is filled with several copies of the texture, each shifted and turned by a random angle up to this many degrees, and blended together. 0 = off. 180 for ground, gravel or concrete, about 5 for layers, wood or fabric. If the photo does not repeat by itself, use seam_blend too."}),
+            "rotation_copies": ("INT", {"default": 3, "min": 2, "max": 4, "tooltip": "Used when rotation is on. Copies along each side of the map: 3 = 3x3. More hides the repeat better, but each copy gets fewer pixels, so pick a bigger size. In 3D, repeat the map this many times less to keep the texture at the same scale."}),
+            "rotation_seed": ("INT", {"default": 0, "min": 0, "max": 9999, "tooltip": "Used when rotation is on. Change it for another arrangement of the copies."}),
         }}
 
-    RETURN_TYPES = ("IMAGE", TILE_INFO)
-    RETURN_NAMES = ("tiles", "tile_info")
-    OUTPUT_IS_LIST = (True, False)
+    RETURN_TYPES = ("IMAGE", TILE_INFO, "IMAGE")
+    RETURN_NAMES = ("tiles", "tile_info", "source")
+    OUTPUT_TOOLTIPS = ("For Texture Encode.", "For Texture Merge and Texture Detail.", "The whole texture at the size of the maps, for Texture Detail.")
+    OUTPUT_IS_LIST = (True, False, False)
     FUNCTION = "split"
     CATEGORY = CATEGORY
     DESCRIPTION = ("Resizes a texture to 1K/2K/4K and splits it into overlapping tiles that are processed a few at a time, so VRAM use does not "
                    "grow with the size. The first tile is a small view of the whole texture, which Texture Merge uses to keep all tiles consistent.")
 
-    def split(self, image, size, detail, tileable, tile_size, overlap, upscale_model=None):
+    def split(self, image, size, detail, tileable, tile_size, overlap, upscale_model=None, seam_blend=0, rotation=0, rotation_copies=3, rotation_seed=0):
         overlap = min(overlap, tile_size // 2)
         src = image[0, ..., :3].float().cpu()
         sh, sw = src.shape[:2]
@@ -117,9 +230,19 @@ class TextureTiles:
         out_size = (h, w)
         if detail != "normal":
             h, w = 2 * h, 2 * w
+        if tileable and seam_blend:
+            src = _make_seamless(src, seam_blend / 100)
+            sh, sw = src.shape[:2]
+        if tileable and rotation:
+            scale = max(h, w) / (rotation_copies * max(sh, sw))
+            if scale < 1:
+                src = _scatter(_resize(src, round(sh * scale), round(sw * scale), True).clamp(0, 1), h, w, rotation_copies, rotation, rotation_seed)
+            else:
+                src = _scatter(src, sh * rotation_copies, sw * rotation_copies, rotation_copies, rotation, rotation_seed)
+            sh, sw = src.shape[:2]
         if upscale_model is not None and max(h, w) > max(sh, sw):
             pad = 32 if tileable else 0
-            up = ImageUpscaleWithModel.execute(upscale_model, _wrap_pad(src, pad)[None])[0][0].float().cpu()
+            up = ImageUpscaleWithModel.execute(upscale_model, _wrap_pad(src, pad, pad)[None])[0][0].float().cpu()
             f = up.shape[0] // (sh + 2 * pad)
             src = up[pad * f:(pad + sh) * f, pad * f:(pad + sw) * f]
         img = _resize(src, h, w, tileable).clamp(0, 1)
@@ -129,7 +252,7 @@ class TextureTiles:
         room = tile_size - 2 * pad
         k = min(1.0, room / max(h, w))
         gh, gw = (max(16, round(s * k / 16) * 16) for s in (h, w))
-        overview = _wrap_pad(_resize(img, gh, gw, tileable).clamp(0, 1), pad) if pad else _resize(img, gh, gw, False).clamp(0, 1)
+        overview = _wrap_pad(_resize(img, gh, gw, tileable).clamp(0, 1), pad, pad) if pad else _resize(img, gh, gw, False).clamp(0, 1)
         tiles, boxes = [overview[None]], []
         if (gh, gw) != (h, w):
             th, tw = (tile_size if tileable else min(tile_size, s) for s in (h, w))
@@ -137,8 +260,9 @@ class TextureTiles:
                 for x in _starts(w, tw, overlap, tileable):
                     boxes.append((y, x, th, tw))
                     tiles.append(img[torch.arange(y, y + th) % h][:, torch.arange(x, x + tw) % w][None])
-        logging.info(f"[Texture Tiles] {sw}x{sh} -> {w}x{h}, overview + {len(boxes)} tile(s) of {tile_size}, output {out_size[1]}x{out_size[0]}")
-        return (tiles, {"size": (h, w), "out_size": out_size, "overview": (gh, gw), "pad": pad, "boxes": boxes, "overlap": overlap, "tileable": tileable})
+        logging.info(f"[Texture Tiles] {sw}x{sh} -> {w}x{h}, seam blend {seam_blend if tileable else 0}%, rotation {rotation if tileable else 0}, overview + {len(boxes)} tile(s) of {tile_size}, output {out_size[1]}x{out_size[0]}")
+        return (tiles, {"size": (h, w), "out_size": out_size, "overview": (gh, gw), "pad": pad, "boxes": boxes, "overlap": overlap, "tileable": tileable},
+                _resize(img, *out_size, tileable).clamp(0, 1)[None])
 
 
 class TextureEncode:
@@ -223,6 +347,57 @@ class TextureMerge:
         dev = comfy.model_management.get_torch_device()
         low = _blur((base - out).to(dev), blend / 2, tileable).cpu()
         return (_resize(out + low, *info["out_size"], tileable).clamp(0, 1)[None],)
+
+
+class TextureDetail:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "source": ("IMAGE", {"tooltip": "The source output of Texture Tiles."}),
+            "tile_info": (TILE_INFO, {"tooltip": "From Texture Tiles."}),
+            "basecolor": ("IMAGE", {"tooltip": "The finished map, right before saving."}),
+            "normal": ("IMAGE", {"tooltip": "The finished map, right before saving."}),
+            "height": ("IMAGE", {"tooltip": "The finished map, right before saving."}),
+            "color_detail": ("FLOAT", {"default": 0.8, "min": 0.0, "max": 2.0, "step": 0.05, "tooltip": "How much of the source's fine grain goes back into basecolor. 0 = off, 1 = as strong as in the source. Lower it if the grain looks like baked-in light and shadow."}),
+            "relief_detail": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 3.0, "step": 0.05, "tooltip": "Fine bumps added to height and normal. 0 = off, 1 = as strong as the model draws the slightly larger bumps."}),
+            "detail_size": ("FLOAT", {"default": 3.0, "min": 1.0, "max": 16.0, "step": 0.5, "tooltip": "Detail up to about this many pixels comes from the source, larger shapes stay as the model made them."}),
+        }}
+
+    RETURN_TYPES = ("IMAGE", "IMAGE", "IMAGE")
+    RETURN_NAMES = ("basecolor", "normal", "height")
+    FUNCTION = "restore"
+    CATEGORY = CATEGORY
+    DESCRIPTION = ("Puts back the fine grain an image-to-material model smooths away. Basecolor gets it from the source's colour. Height and normal get it "
+                   "from the source's shading (source divided by basecolor), so a painted streak does not become a bump. The relief is read from light and "
+                   "dark, so it is an estimate.")
+
+    def restore(self, source, tile_info, basecolor, normal, height, color_detail, relief_detail, detail_size):
+        tileable = tile_info["tileable"]
+        dev = comfy.model_management.get_torch_device()
+
+        def fine(x, size=detail_size):
+            return x - _blur(x.to(dev), size, tileable).cpu()
+
+        def mid(x):
+            return fine(x, detail_size * 2) - fine(x, detail_size / 2)
+
+        src, base = (torch.log(x[0, ..., :3].float().cpu().clamp(0, 1) + 0.05) for x in (source, basecolor))
+        color = torch.exp(base + color_detail * fine(src - base).clamp(-0.7, 0.7)) - 0.05
+
+        # The model does draw bumps a little larger than the lost ones. They tell how much height a change in shading stands for.
+        h = height[0, ..., :3].float().cpu().mean(-1, keepdim=True)
+        luma = torch.tensor([0.2126, 0.7152, 0.0722])
+        shading = torch.log(((src.exp() - 0.05) @ luma)[..., None] + 0.05) - torch.log(((base.exp() - 0.05) @ luma)[..., None] + 0.05)
+        relief = relief_detail * (max(0.0, _gain(mid(shading), mid(h))) * fine(shading) - fine(h)).clamp(-0.05, 0.05)
+
+        # Same for the normal map: its own slopes tell how steep a height difference is, and which way Y points.
+        n = normal[0, ..., :3].float().cpu() * 2 - 1
+        z = n[..., 2:].clamp(min=0.1)
+        steep = n[..., :2] / z
+        a, b = mid(_slope(h, tileable)), mid(steep)
+        steep = steep + _slope(relief, tileable) * torch.tensor([_gain(a[..., i], b[..., i]) for i in range(2)])
+        n = torch.nn.functional.normalize(torch.cat([steep, torch.ones_like(z)], -1), dim=-1)
+        return (color.clamp(0, 1)[None], (n * 0.5 + 0.5)[None], (h + relief).clamp(0, 1).expand(-1, -1, 3)[None])
 
 
 class VersionName:
@@ -325,6 +500,7 @@ NODE_CLASS_MAPPINGS = {
     "VFXShowdown_TextureTiles": TextureTiles,
     "VFXShowdown_TextureEncode": TextureEncode,
     "VFXShowdown_TextureMerge": TextureMerge,
+    "VFXShowdown_TextureDetail": TextureDetail,
     "VFXShowdown_VersionName": VersionName,
     "VFXShowdown_SaveTextures": SaveTextures,
 }
@@ -332,6 +508,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "VFXShowdown_TextureTiles": "Texture Tiles 1K/2K/4K (VFXShowdown)",
     "VFXShowdown_TextureEncode": "Texture Encode (VFXShowdown)",
     "VFXShowdown_TextureMerge": "Texture Merge (VFXShowdown)",
+    "VFXShowdown_TextureDetail": "Texture Detail (VFXShowdown)",
     "VFXShowdown_VersionName": "Version Name (VFXShowdown)",
     "VFXShowdown_SaveTextures": "Save Textures 16-bit (VFXShowdown)",
 }
